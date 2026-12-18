@@ -55,7 +55,10 @@ class FrendsSidebar : public QWidget {
     void updateActivePageStyles();
 
     QVBoxLayout* m_layout = nullptr;
+    QLabel* m_logo = nullptr;
     QLabel* m_title = nullptr;
+    QLabel* m_groupGame = nullptr;
+    QLabel* m_groupOther = nullptr;
     QLabel* m_subtitle = nullptr;
     QLabel* m_version = nullptr;
     QWidget* m_separator = nullptr;

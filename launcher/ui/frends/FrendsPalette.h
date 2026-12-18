@@ -111,16 +111,17 @@ struct Colors {
 inline void buildDark(Colors& c)
 {
     c.dark = true;
-    c.skyTop = QColor(58, 40, 92);
-    c.skyBottom = QColor(16, 11, 28);
+    // Redesign mockup: deep navy backdrop instead of the old purple sky.
+    c.skyTop = QColor(0x1B, 0x24, 0x4A);
+    c.skyBottom = QColor(0x0D, 0x12, 0x26);
     c.backdropShade = QColor(6, 9, 14, 55);
     c.vignette = QColor(0, 0, 0, 120);
 
-    c.card = QColor(8, 10, 15, 88);
+    c.card = QColor(13, 18, 38, 120);
     c.cardBorder = QColor(255, 255, 255, 85);
 
-    c.panelTop = QColor(16, 19, 25, 232);
-    c.panelBottom = QColor(8, 10, 14, 220);
+    c.panelTop = QColor(20, 27, 52, 238);
+    c.panelBottom = QColor(11, 15, 32, 232);
     c.panelEdge = QColor(255, 255, 255, 26);
 
     // Dark theme keeps one surface for both bars.
@@ -132,11 +133,11 @@ inline void buildDark(Colors& c)
     c.textMuted = QColor(255, 255, 255, 150);
     c.textOnAccent = QColor(0x3B, 0x2C, 0x00);
 
-    c.navActiveTop = QColor(0xFF, 0xD9, 0x4A);
-    c.navActiveBottom = QColor(0xF2, 0xAF, 0x17);
-    c.navHover = QColor(255, 255, 255, 20);
+    c.navActiveTop = QColor(0xFF, 0xD2, 0x3F);
+    c.navActiveBottom = QColor(0xF5, 0xB8, 0x1E);
+    c.navHover = QColor(255, 255, 255, 22);
 
-    c.tile = QColor(26, 29, 36, 200);
+    c.tile = QColor(24, 32, 58, 215);
     c.tileBorder = QColor(255, 255, 255, 18);
     c.tileSelectedTop = QColor(104, 152, 82, 240);
     c.tileSelectedBottom = QColor(62, 104, 50, 240);
@@ -144,7 +145,7 @@ inline void buildDark(Colors& c)
     c.chip = QColor(0x5F, 0xBF, 0x3F);
     c.chipText = QColor(Qt::white);
 
-    c.field = QColor(0x1B, 0x1F, 0x27);
+    c.field = QColor(0x16, 0x1E, 0x3A);
     c.fieldBorder = QColor(255, 255, 255, 32);
     c.buttonPlate = QColor(255, 255, 255, 16);
     c.buttonPlateBorder = QColor(255, 255, 255, 38);
@@ -153,8 +154,9 @@ inline void buildDark(Colors& c)
     c.playBorder = QColor(0x24, 0x7A, 0x1F);
     c.barIcon = QColor(0xE7, 0xE8, 0xEA);
 
-    c.cubeColors = { QColor(126, 78, 168), QColor(196, 84, 132), QColor(88, 74, 140),
-                     QColor(232, 146, 120), QColor(108, 62, 140) };
+    // Muted navy/indigo cubes: the mockup backdrop is calm, not confetti.
+    c.cubeColors = { QColor(52, 64, 110), QColor(72, 58, 110), QColor(40, 52, 92),
+                     QColor(88, 66, 96), QColor(46, 70, 104) };
     c.cubeShadeBase = 0.66;
     c.cubeShadeGain = 0.46;
 }

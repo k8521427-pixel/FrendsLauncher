@@ -78,6 +78,8 @@ class InstanceView : public QAbstractItemView {
     virtual QRegion visualRegionForSelection(const QItemSelection& selection) const override;
 
     int spacing() const { return m_spacing; };
+    /// Width of one instance card; the grid stretches to fill the view.
+    int cardWidth() const { return itemWidth(); }
     void setPaintCat(bool visible);
 
     /// Replaces the "no instances yet" overlay text; empty restores the default.
@@ -123,12 +125,11 @@ class InstanceView : public QAbstractItemView {
     visibilityFunction m_fVisibility;
 
     // geometry
-    int m_leftMargin = 5;
-    int m_rightMargin = 5;
-    int m_bottomMargin = 5;
-    int m_categoryMargin = 5;
-    int m_spacing = 5;
-    int m_itemWidth = 100;
+    int m_leftMargin = 20;
+    int m_rightMargin = 20;
+    int m_bottomMargin = 20;
+    int m_categoryMargin = 12;
+    int m_spacing = 16;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;

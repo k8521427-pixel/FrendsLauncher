@@ -14,14 +14,14 @@
 </p>
 
 <p align="center">
-  <b>Версия 1.3.1</b> · Windows x64 · Linux x64 · GPL-3.0-only
+  <b>Версия 1.3.2</b> · Windows x64 · Linux x64 · GPL-3.0-only
 </p>
 
 ## Скачать
 
 | | Файл | Размер | Что это |
 |---|---|---|---|
-| **Установщик (Windows)** | `FrendsLauncher-1.3.1-setup.exe` — [страница релиза](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest) | ~32 МБ | Ставится в `Program Files`, добавляет ярлык в меню «Пуск» и удаляется из «Программ и компонентов» |
+| **Установщик (Windows)** | `FrendsLauncher-1.3.2-setup.exe` — [страница релиза](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest) | ~32 МБ | Ставится в `Program Files`, добавляет ярлык в меню «Пуск» и удаляется из «Программ и компонентов» |
 | **Портативная (Windows)** | [FrendsLauncher-Windows-portable.zip](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest/download/FrendsLauncher-Windows-portable.zip) | ~41 МБ | Распаковать в любую папку и запустить `frendslauncher.exe`, установка не нужна |
 | **Портативная (Linux)** | [FrendsLauncher-Linux-portable.tar.gz](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest/download/FrendsLauncher-Linux-portable.tar.gz) | | Распаковать в любую папку и запустить `./frendslauncher`, установка не нужна, библиотеки Qt уже внутри |
 

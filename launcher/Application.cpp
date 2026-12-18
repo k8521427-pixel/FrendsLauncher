@@ -1299,12 +1299,10 @@ bool Application::createSetupWizard()
         if (!validIcons)
             settings()->set("IconTheme", QString("pe_colored"));
         if (!validWidgets) {
-#if defined(Q_OS_WIN32) && QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-            const QString style =
-                QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark ? QStringLiteral("dark") : QStringLiteral("bright");
-#else
-            const QString style = QStringLiteral("system");
-#endif
+// The redesign is a dark navy chrome, so a fresh install starts dark
+            // on every platform instead of following the OS scheme. The user
+            // can still switch themes in settings / the setup wizard.
+            const QString style = QStringLiteral("dark");
 
             settings()->set("ApplicationTheme", style);
         }

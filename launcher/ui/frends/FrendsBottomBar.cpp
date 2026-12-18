@@ -296,21 +296,33 @@ FrendsBottomBar::FrendsBottomBar(QWidget* parent) : QWidget(parent)
     m_accountCombo = new UpwardComboBox(this);
     m_accountCombo->setToolTip(tr("Аккаунт"));
     connect(m_accountCombo, QOverload<int>::of(&QComboBox::activated), this, &FrendsBottomBar::accountActivated);
-    m_layout->addWidget(m_accountCombo);
+    // The combos are the flexible part of the row: they absorb spare width and
+    // give it back first when the window narrows, instead of forcing the
+    // fixed-size buttons on top of each other. AdjustToMinimumContentsLength
+    // keeps a long profile/instance name from inflating the size hint past
+    // what the row can hold (the text then clips inside its own field).
+    m_accountCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_accountCombo->setMinimumContentsLength(8);
+    m_accountCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_layout->addWidget(m_accountCombo, 3);
 
     m_instanceCombo = new UpwardComboBox(this);
     m_instanceCombo->setToolTip(tr("Сборка"));
+    m_instanceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_instanceCombo->setMinimumContentsLength(8);
+    m_instanceCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_instanceCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         const QString id = m_instanceCombo->itemData(index).toString();
         if (!id.isEmpty())
             emit instanceActivated(id);
     });
-    m_layout->addWidget(m_instanceCombo);
+    m_layout->addWidget(m_instanceCombo, 3);
 
     // Both switches live in one column: side by side they would not fit the
     // row at the base window width, and stacked they are exactly as tall as
     // the play button.
     auto* checkColumn = new QWidget(this);
+    checkColumn->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto* checkLayout = new QVBoxLayout(checkColumn);
     checkLayout->setContentsMargins(0, 0, 0, 0);
     checkLayout->setSpacing(FrendsScale::px(2, this));
@@ -453,46 +465,41 @@ void FrendsBottomBar::applyScale()
 
     // A minimum, not a fixed height: the download strip lives above the control
     // row, and a fixed height would clip it away the moment it appears.
-    setMinimumHeight(FrendsScale::px(62, this));
+    setMinimumHeight(FrendsScale::px(74, this));
     setMaximumHeight(QWIDGETSIZE_MAX);
     // Tight margins and gaps: the row is the busiest place in the launcher and
     // at the base window width it only fits with everything drawn in close.
-    m_layout->setContentsMargins(FrendsScale::px(10, this), FrendsScale::px(10, this), FrendsScale::px(10, this),
-                                 FrendsScale::px(10, this));
-    m_layout->setSpacing(FrendsScale::px(7, this));
+    // Redesign: a roomier floating-card feel — wider margins and gaps.
+    m_layout->setContentsMargins(FrendsScale::px(12, this), FrendsScale::px(12, this), FrendsScale::px(12, this),
+                                 FrendsScale::px(12, this));
+    m_layout->setSpacing(FrendsScale::px(8, this));
 
     styleWidgets(s);
 
-    // The account and version pickers carry the whole profile ("kaktys2009
-    // (offline)" and a full instance name), and at the old 230px ceiling both
-    // were elided to a couple of characters. They keep a wide cap, but the
-    // minimum is capped by what actually fits: the row holds two combos, the
-    // play button, the mods button, the update checkbox and four icon buttons,
-    // and at the 1067px base window width anything above ~210px per combo
-    // pushes the right-hand buttons out of the window and on top of each other.
-    const int comboWidth = FrendsScale::px(440, this);
-    // The bar has a lot to fit. The combos still give way before the buttons,
-    // but they keep enough room to stay readable: at 150px a name like
-    // "kaktys2009 (offline)" was already cut, and the whole point of the wider
-    // cap was to show the real profile instead of an ellipsis.
-    const int comboMinWidth = FrendsScale::px(210, this);
+    // Budget at the 1067px base width: margins 24 + gaps 72 + "+" 30 +
+    // checkboxes ~155 + play 180 + create 72 + four icons 136 = 669, leaving
+    // ~398 for the two combos. The old 210px minimum per combo (plus a 440px
+    // cap the layout tried to honour) pushed the row past the window width,
+    // and Qt then drew the fields and checkboxes on top of each other. The
+    // combos now flex between 140 and 300 and soak up whatever is spare.
+    const int comboWidth = FrendsScale::px(300, this);
+    const int comboMinWidth = FrendsScale::px(140, this);
     for (auto* combo : { m_accountCombo, m_instanceCombo }) {
         combo->setMinimumWidth(comboMinWidth);
         combo->setMaximumWidth(comboWidth);
         combo->setIconSize(QSize(FrendsScale::px(16, this), FrendsScale::px(16, this)));
     }
 
-    const QSize playSize(FrendsScale::px(180, this), FrendsScale::px(42, this));
-    m_playButton->setMinimumSize(playSize);
-    m_playButton->setMaximumHeight(playSize.height());
+    const QSize playSize(FrendsScale::px(180, this), FrendsScale::px(48, this));
+    m_playButton->setFixedSize(playSize);
 
-    m_modsButton->setFixedWidth(FrendsScale::px(76, this));
-    m_modsButton->setMinimumHeight(FrendsScale::px(42, this));
+    m_modsButton->setFixedWidth(FrendsScale::px(72, this));
+    m_modsButton->setMinimumHeight(FrendsScale::px(48, this));
 
     const QSize iconSize(FrendsScale::px(22, this), FrendsScale::px(22, this));
     // m_launcherUpdateButton used to be left out here, so its icon kept the
     // style default and came out visibly bigger than its neighbours'.
-    const int iconButtonSide = FrendsScale::px(36, this);
+    const int iconButtonSide = FrendsScale::px(34, this);
     for (auto* button : { m_refreshButton, m_launcherUpdateButton, m_folderButton, m_settingsButton }) {
         button->setIconSize(iconSize);
         button->setFixedSize(iconButtonSide, iconButtonSide);
@@ -614,7 +621,7 @@ void FrendsBottomBar::styleWidgets(qreal scale)
                                     "QPushButton:pressed { background: %7; }"
                                     "QPushButton:disabled { background: %8; color: %9; border: 1px solid %10; }")
                                     .arg(qMax(10, int(qRound(15 * scale))))
-                                    .arg(qMax(4, int(qRound(7 * scale))))
+                                    .arg(qMax(6, int(qRound(12 * scale))))
                                     .arg(theme.playTop.name())
                                     .arg(theme.playBottom.name())
                                     .arg(theme.playTop.lighter(112).name())

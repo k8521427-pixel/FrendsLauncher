@@ -28,7 +28,10 @@
 #include <QTimer>
 #include <QPushButton>
 #include <QSpacerItem>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
+
+#include "Application.h"
 
 #include "BuildConfig.h"
 #include "FrendsPalette.h"
@@ -313,11 +316,26 @@ FrendsSidebar::FrendsSidebar(QWidget* parent) : QWidget(parent)
     m_layout = new QVBoxLayout(this);
     m_layout->setSpacing(2);
 
-    m_title = new QLabel(QStringLiteral("FRENDS LAUNCHER"), this);
-    m_layout->addWidget(m_title);
+    // Header: the original launcher icon next to the name, as in the
+    // redesign mockup (the cat logo was rejected by the user).
+    auto* header = new QHBoxLayout();
+    header->setContentsMargins(0, 0, 0, 0);
+    header->setSpacing(8);
+    m_logo = new QLabel(this);
+    m_logo->setPixmap(APPLICATION->logo().pixmap(32, 32));
+    m_logo->setFixedSize(32, 32);
+    m_logo->setScaledContents(true);
+    header->addWidget(m_logo);
 
+    auto* headerText = new QVBoxLayout();
+    headerText->setContentsMargins(0, 0, 0, 0);
+    headerText->setSpacing(1);
+    m_title = new QLabel(QStringLiteral("FRENDS LAUNCHER"), this);
+    headerText->addWidget(m_title);
     m_subtitle = new QLabel(this);
-    m_layout->addWidget(m_subtitle);
+    headerText->addWidget(m_subtitle);
+    header->addLayout(headerText, 1);
+    m_layout->addLayout(header);
 
     m_separator = new QWidget(this);
     m_separator->setFixedHeight(1);
@@ -328,10 +346,14 @@ FrendsSidebar::FrendsSidebar(QWidget* parent) : QWidget(parent)
     m_layout->addWidget(m_separator);
     m_layout->addItem(m_spacerBottom);
 
+    m_groupGame = new QLabel(this);
+    m_layout->addWidget(m_groupGame);
     m_newsButton = addNavigationButton(QStringLiteral("news"), QStringLiteral("news"));
     m_instancesButton = addNavigationButton(QStringLiteral("instances"), QStringLiteral("instances"));
     m_addButton = addNavigationButton(QStringLiteral("add"), QStringLiteral("add"));
     m_serversButton = addNavigationButton(QStringLiteral("servers"), QStringLiteral("servers"));
+    m_groupOther = new QLabel(this);
+    m_layout->addWidget(m_groupOther);
     m_accountsButton = addNavigationButton(QStringLiteral("accounts"), QStringLiteral("accounts"));
     m_settingsButton = addNavigationButton(QStringLiteral("settings"), QStringLiteral("settings"));
     m_logsButton = addNavigationButton(QStringLiteral("logs"), QStringLiteral("logs"));
@@ -357,7 +379,7 @@ void FrendsSidebar::applyScale()
 
     const auto& theme = FrendsTheme::colors();
 
-    setFixedWidth(FrendsScale::px(190, this));
+    setFixedWidth(FrendsScale::px(218, this));
     m_layout->setContentsMargins(FrendsScale::px(12, this), FrendsScale::px(16, this), FrendsScale::px(12, this),
                                  FrendsScale::px(12, this));
     m_layout->setSpacing(FrendsScale::px(3, this));
@@ -366,13 +388,29 @@ void FrendsSidebar::applyScale()
         m_title->setStyleSheet(QStringLiteral(
                                    "color: %1; font-size: %2px; font-weight: 800; letter-spacing: 0.6px; background: transparent;")
                                    .arg(theme.text.name())
-                                   .arg(FrendsScale::px(15, this)));
+                                   .arg(FrendsScale::px(12, this)));
     }
     if (m_subtitle) {
         m_subtitle->setStyleSheet(
             QStringLiteral("color: %1; font-size: %2px; font-weight: 600; letter-spacing: 1.8px; background: transparent;")
                 .arg(FrendsTheme::css(theme.textMuted))
                 .arg(FrendsScale::px(8, this)));
+    }
+    if (m_logo) {
+        const int side = FrendsScale::px(32, this);
+        m_logo->setFixedSize(side, side);
+        m_logo->setPixmap(APPLICATION->logo().pixmap(side, side));
+    }
+    for (auto* group : { m_groupGame, m_groupOther }) {
+        if (group)
+            group->setStyleSheet(QStringLiteral(
+                                     "color: %1; font-size: %2px; font-weight: 600; background: transparent; "
+                                     "padding: %3px 0 %4px %5px;")
+                                     .arg(FrendsTheme::css(theme.textMuted))
+                                     .arg(FrendsScale::px(10, this))
+                                     .arg(FrendsScale::px(10, this))
+                                     .arg(FrendsScale::px(2, this))
+                                     .arg(FrendsScale::px(12, this)));
     }
     if (m_version) {
         m_version->setStyleSheet(QStringLiteral("color: %1; font-size: %2px; background: transparent;")
@@ -427,6 +465,10 @@ void FrendsSidebar::setNavigationTexts()
 {
     if (m_subtitle)
         m_subtitle->setText(tr("ЛАУНЧЕР ДЛЯ MINECRAFT"));
+    if (m_groupGame)
+        m_groupGame->setText(tr("Игра"));
+    if (m_groupOther)
+        m_groupOther->setText(tr("Прочее"));
     if (m_newsButton)
         m_newsButton->setText(tr("Новости"));
     if (m_instancesButton)

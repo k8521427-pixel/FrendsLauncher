@@ -44,11 +44,13 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRadialGradient>
 #include <QPersistentModelIndex>
 #include <QScrollBar>
 #include <QtMath>
 
 #include "VisualGroup.h"
+#include "ui/frends/FrendsPalette.h"
 #include "ui/themes/CatPainter.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -258,7 +260,9 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
-    return qFloor((qreal)(contentWidth()) / (qreal)(itemWidth() + m_spacing));
+    // Big cards from the redesign mockup: aim for three columns in a normal
+    // window, fewer when narrow, more when very wide.
+    return qBound(1, contentWidth() / 250, 5);
 }
 
 int InstanceView::contentWidth() const
@@ -268,7 +272,9 @@ int InstanceView::contentWidth() const
 
 int InstanceView::itemWidth() const
 {
-    return m_itemWidth;
+    const int columns = calculateItemsPerRow();
+    // Cards stretch so the row fills the content width exactly.
+    return qMax(180, (contentWidth() - m_spacing * (columns + 1)) / columns);
 }
 
 void InstanceView::mousePressEvent(QMouseEvent* event)
@@ -468,58 +474,83 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
     QPainter painter(this->viewport());
 
-    // The cat picture is the backdrop of the instance list: it is painted
-    // first so the group headers and the tiles sit on top of it. It only
-    // exists when the "Show the cat on the main screen" switch is on.
-    if (m_cat)
-        m_cat->paint(&painter, viewport()->rect());
+    // Redesign: no cat backdrop any more. The window's navy cube backdrop
+    // (FrendsBackdrop) shows through behind the cards, same as on the
+    // empty screen.
 
     QStyleOptionViewItem option;
     initViewItemOption(&option);
     option.widget = this;
 
     if (model()->rowCount() == 0) {
+        // Empty state from the redesign mockup: a translucent cube outline,
+        // "Сборок пока нет", a hint and a yellow create plate. Painted here
+        // (no real button widget): clicking anywhere is handled by the
+        // sidebar / bottom-bar create actions, the plate is the visual CTA.
         painter.save();
-        QString emptyString = m_emptyStateText;
-        if (emptyString.isEmpty())
-            emptyString = tr("Welcome!") + "\n" + tr("Click \"Add Instance\" to get started.");
-
-        // calculate the rect for the overlay
         painter.setRenderHint(QPainter::Antialiasing, true);
-        QFont font = painter.font();
-        font.setPointSize(20);
-        font.setBold(true);
+        const auto& theme = FrendsTheme::colors();
+        const QRect bounds = viewport()->rect();
+        const QPointF center(bounds.center());
+        const qreal cube = qMin(bounds.width(), bounds.height()) * 0.11;
 
-        QRect bounds = viewport()->geometry();
-        bounds.moveTop(0);
-        auto innerBounds = bounds;
-        innerBounds.adjust(10, 10, -10, -10);
+        // Soft halo behind the cube.
+        QRadialGradient halo(center + QPointF(0, -cube * 0.9), cube * 2.2);
+        QColor haloColor = theme.navActiveTop;
+        haloColor.setAlpha(theme.dark ? 36 : 50);
+        halo.setColorAt(0.0, haloColor);
+        halo.setColorAt(1.0, QColor(haloColor.red(), haloColor.green(), haloColor.blue(), 0));
+        painter.fillRect(bounds, halo);
 
-        QColor background = QApplication::palette().color(QPalette::WindowText);
-        QColor foreground = QApplication::palette().color(QPalette::Base);
-        foreground.setAlpha(190);
-        painter.setFont(font);
-        auto fontMetrics = painter.fontMetrics();
-        auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
-        textRect.moveCenter(bounds.center());
+        // Isometric cube outline.
+        const QPointF c = center + QPointF(0, -cube * 0.95);
+        const qreal w = cube * 0.72, h = cube * 0.72;
+        QPolygonF top, left, right;
+        top << c + QPointF(0, -h) << c + QPointF(w, -h / 2) << c << c + QPointF(-w, -h / 2);
+        left << c + QPointF(-w, -h / 2) << c << c + QPointF(0, h) << c + QPointF(-w, h / 2);
+        right << c << c + QPointF(w, -h / 2) << c + QPointF(w, h / 2) << c + QPointF(0, h);
+        QColor cubeFill = theme.text;
+        cubeFill.setAlpha(theme.dark ? 26 : 36);
+        QColor cubeEdge = theme.text;
+        cubeEdge.setAlpha(theme.dark ? 170 : 150);
+        painter.setPen(QPen(cubeEdge, 2.0));
+        painter.setBrush(cubeFill);
+        painter.drawPolygon(top);
+        painter.drawPolygon(left);
+        painter.drawPolygon(right);
 
-        auto wrapRect = textRect;
-        wrapRect.adjust(-10, -10, 10, 10);
+        QFont titleFont = painter.font();
+        titleFont.setPixelSize(qMax(20, int(cube * 0.42)));
+        titleFont.setBold(true);
+        painter.setFont(titleFont);
+        painter.setPen(theme.text);
+        const QRect titleRect(0, int(c.y() + h + cube * 0.35), bounds.width(), int(cube * 0.7));
+        painter.drawText(titleRect, Qt::AlignHCenter | Qt::AlignVCenter, tr("Сборок пока нет"));
 
-        // check if we are allowed to draw in our area
-        if (!event->rect().intersects(wrapRect)) {
-            return;
-        }
+        QFont hintFont = painter.font();
+        hintFont.setPixelSize(qMax(12, int(cube * 0.24)));
+        hintFont.setBold(false);
+        painter.setFont(hintFont);
+        painter.setPen(theme.textMuted);
+        const QRect hintRect(0, titleRect.bottom(), bounds.width(), int(cube * 0.5));
+        painter.drawText(hintRect, Qt::AlignHCenter | Qt::AlignVCenter,
+                         tr("Нажмите «Создать сборку», чтобы начать"));
 
-        // A soft panel without a hard border: the border looked like a stray
-        // frame around the welcome text on the light Frends card.
-        painter.setBrush(QBrush(background));
+        // Yellow CTA plate.
+        const QSizeF plateSize(cube * 2.6, cube * 0.62);
+        QRectF plate(QPointF(center.x() - plateSize.width() / 2, hintRect.bottom() + cube * 0.3), plateSize);
+        QLinearGradient fill(plate.topLeft(), plate.bottomLeft());
+        fill.setColorAt(0.0, theme.navActiveTop);
+        fill.setColorAt(1.0, theme.navActiveBottom);
         painter.setPen(Qt::NoPen);
-        painter.drawRoundedRect(wrapRect, 6.0, 6.0);
-
-        painter.setPen(foreground);
-        painter.setFont(font);
-        painter.drawText(textRect, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
+        painter.setBrush(fill);
+        painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);
+        QFont ctaFont = painter.font();
+        ctaFont.setPixelSize(qMax(13, int(cube * 0.27)));
+        ctaFont.setBold(true);
+        painter.setFont(ctaFont);
+        painter.setPen(theme.textOnAccent);
+        painter.drawText(plate, Qt::AlignCenter, tr("+  Создать сборку"));
 
         painter.restore();
         return;
@@ -594,10 +625,10 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 #endif
 }
 
-void InstanceView::resizeEvent([[maybe_unused]] QResizeEvent* event)
+void InstanceView::resizeEvent(QResizeEvent* event)
 {
     int newItemsPerRow = calculateItemsPerRow();
-    if (newItemsPerRow != m_currentItemsPerRow) {
+    if (newItemsPerRow != m_currentItemsPerRow || event->size().width() != event->oldSize().width()) {
         m_currentCursorColumn = -1;
         m_currentItemsPerRow = newItemsPerRow;
         updateGeometries();
@@ -737,10 +768,11 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
 
     QStyleOptionViewItem option;
     initViewItemOption(&option);
+    option.widget = const_cast<InstanceView*>(this);
 
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 + cat->rowTopOf(index));
-    out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
+    out.setLeft(m_leftMargin + m_spacing + x * (itemWidth() + m_spacing));
     out.setSize(itemDelegate()->sizeHint(option, index));
     m_geometryCache.insert(row, new QRect(out));
     return out;
