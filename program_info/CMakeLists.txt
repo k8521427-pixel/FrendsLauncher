@@ -13,7 +13,7 @@ set(Launcher_DisplayName "Frends Launcher")
 set(Launcher_AppID "org.frends.FrendsLauncher")
 # Домен влияет только на QSettings-путь (macOS) и подпись организации.
 set(Launcher_Domain "frends.local")
-set(Launcher_Git "https://github.com/frends-launcher/FrendsLauncher")
+set(Launcher_Git "https://github.com/k8521427-pixel/FrendsLauncher")
 
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
 set(Launcher_DisplayName "${Launcher_DisplayName}" PARENT_SCOPE)

@@ -86,7 +86,11 @@ void collectFiles(const QString& directory, const QString& prefix, const QString
     const auto entries = dir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden);
     for (const auto& entry : entries) {
         const auto relative = prefix.isEmpty() ? entry.fileName() : prefix + QLatin1Char('/') + entry.fileName();
-        if (entry.isDir()) {
+        // Never descend through a symlinked directory (the Linux portable
+        // build has lib -> shared/lib): the files under it are already
+        // collected by their real path, and treating the link's contents as
+        // stale would delete the real libraries.
+        if (entry.isDir() && !entry.isSymLink()) {
             if (prefix.isEmpty() && skippedTopLevels.contains(entry.fileName()))
                 continue;
             collectFiles(entry.absoluteFilePath(), relative, skippedTopLevels, out);

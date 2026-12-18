@@ -14,19 +14,20 @@
 </p>
 
 <p align="center">
-  <b>Версия 1.2.0</b> · Windows x64 · GPL-3.0-only
+  <b>Версия 1.3.1</b> · Windows x64 · Linux x64 · GPL-3.0-only
 </p>
 
 ## Скачать
 
 | | Файл | Размер | Что это |
 |---|---|---|---|
-| **Установщик** | `FrendsLauncher-1.2-setup.exe` — [страница релиза](https://github.com/KAKTYS200/FrendsLauncher/releases/latest) | ~32 МБ | Ставится в `Program Files`, добавляет ярлык в меню «Пуск» и удаляется из «Программ и компонентов» |
-| **Портативная** | [FrendsLauncher-Windows-portable.zip](https://github.com/KAKTYS200/FrendsLauncher/releases/latest/download/FrendsLauncher-Windows-portable.zip) | ~41 МБ | Распаковать в любую папку и запустить `frendslauncher.exe`, установка не нужна |
+| **Установщик (Windows)** | `FrendsLauncher-1.3.1-setup.exe` — [страница релиза](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest) | ~32 МБ | Ставится в `Program Files`, добавляет ярлык в меню «Пуск» и удаляется из «Программ и компонентов» |
+| **Портативная (Windows)** | [FrendsLauncher-Windows-portable.zip](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest/download/FrendsLauncher-Windows-portable.zip) | ~41 МБ | Распаковать в любую папку и запустить `frendslauncher.exe`, установка не нужна |
+| **Портативная (Linux)** | [FrendsLauncher-Linux-portable.tar.gz](https://github.com/k8521427-pixel/FrendsLauncher/releases/latest/download/FrendsLauncher-Linux-portable.tar.gz) | | Распаковать в любую папку и запустить `./frendslauncher`, установка не нужна, библиотеки Qt уже внутри |
 
-**Требования:** Windows 10/11 x64. Java искать не обязательно — лаунчер сам скачивает нужную версию при первом запуске, а если Java уже установлена, использует её.
+**Требования:** Windows 10/11 x64 или Linux x64. Java искать не обязательно — лаунчер сам скачивает нужную версию при первом запуске, а если Java уже установлена, использует её.
 
-Все версии и списки изменений — в разделе [Releases](https://github.com/KAKTYS200/FrendsLauncher/releases).
+Все версии и списки изменений — в разделе [Releases](https://github.com/k8521427-pixel/FrendsLauncher/releases).
 
 ## Скриншоты
 
@@ -72,7 +73,7 @@
 - **Галочка «Обновить клиент» с настоящей отметкой** — раньше это был жёлтый квадрат без галочки.
 - **Переключатель «Не закрывать лаунчер»** — окно остаётся открытым после запуска игры.
 
-Полный список изменений по версиям — в [Releases](https://github.com/KAKTYS200/FrendsLauncher/releases) и [CHANGELOG.md](CHANGELOG.md).
+Полный список изменений по версиям — в [Releases](https://github.com/k8521427-pixel/FrendsLauncher/releases) и [CHANGELOG.md](CHANGELOG.md).
 
 ## Устройство проекта
 
@@ -184,7 +185,7 @@ Frends Launcher **не связан** с Prism Launcher, MultiMC, Mojang и TLau
 
 ## Сообщить о проблеме
 
-Нашли баг или хотите предложить идею — создайте [issue](https://github.com/KAKTYS200/FrendsLauncher/issues). Пожалуйста, приложите версию лаунчера (она видна в правом нижнем углу окна) и последние строки из раздела «Логи».
+Нашли баг или хотите предложить идею — создайте [issue](https://github.com/k8521427-pixel/FrendsLauncher/issues). Пожалуйста, приложите версию лаунчера (она видна в правом нижнем углу окна) и последние строки из раздела «Логи».
 
 ## Forking / Redistributing / Custom builds policy
 

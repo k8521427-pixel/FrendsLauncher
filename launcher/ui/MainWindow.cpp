@@ -1240,7 +1240,17 @@ void MainWindow::frendsUpdateLauncher()
         // attached to the same release can never be installed. When the
         // build artifact is not configured, fall back to the platform this
         // binary was compiled for instead of accepting any archive.
-        auto platformToken = QString(BuildConfig.BUILD_ARTIFACT).toLower().section(QStringLiteral("-qt"), 0, 0);
+        // The artifact name carries more than the platform
+        // ("FrendsLauncher-Windows-MSVC"), and no archive is named that, so
+        // reduce it to the platform word the archive names actually carry.
+        const auto artifactName = QString(BuildConfig.BUILD_ARTIFACT).toLower();
+        QString platformToken;
+        for (const auto& platform : { QStringLiteral("windows"), QStringLiteral("linux"), QStringLiteral("macos") }) {
+            if (artifactName.contains(platform)) {
+                platformToken = platform;
+                break;
+            }
+        }
         if (platformToken.isEmpty()) {
 #if defined(Q_OS_WIN)
             platformToken = QStringLiteral("windows");
@@ -1409,8 +1419,22 @@ void MainWindow::frendsDownloadLauncherUpdate(const QString& url, const QString&
                 forwarded.removeFirst();
             // Both directories are spelled out: the helper runs before the Qt
             // application object exists, so it cannot ask for its own path.
-            forwarded << QString::fromLatin1(FrendsSelfUpdate::kApplyFlag)
-                      << QCoreApplication::applicationDirPath() << updateDir;
+            // The target is the install root, not necessarily the folder the
+            // binary runs from: the Linux portable build keeps the real
+            // binary in shared/bin/ under the root that holds portable.txt,
+            // and copying the archive over shared/bin/ would bury it there.
+            QString installRoot = QCoreApplication::applicationDirPath();
+            for (const QString& candidate :
+                 { installRoot, QDir(installRoot).absoluteFilePath(QStringLiteral("..")),
+                   QDir(installRoot).absoluteFilePath(QStringLiteral("../..")) }) {
+                const QString root = QDir(candidate).absolutePath();
+                if (QFileInfo::exists(QDir(root).absoluteFilePath(QStringLiteral("portable.txt"))) ||
+                    QDir(root).exists(QStringLiteral("UserData"))) {
+                    installRoot = root;
+                    break;
+                }
+            }
+            forwarded << QString::fromLatin1(FrendsSelfUpdate::kApplyFlag) << installRoot << updateDir;
 
             qWarning() << "[frends-update] handing over to" << newExe << forwarded;
             if (!QProcess::startDetached(newExe, forwarded)) {
