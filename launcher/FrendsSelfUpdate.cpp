@@ -40,8 +40,12 @@ bool copyWithRetry(const QString& from, const QString& to)
 {
     for (int attempt = 0; attempt < 40; ++attempt) {
         QFile::remove(to);
-        if (QFile::copy(from, to))
+        if (QFile::copy(from, to)) {
+            // QFile::copy does not guarantee the source permissions survive,
+            // and on Linux the updated launcher binary must stay executable.
+            QFile::setPermissions(to, QFileInfo(from).permissions());
             return true;
+        }
         // The old launcher may take a moment to release its handles.
         QThread::msleep(250);
     }
@@ -82,7 +86,11 @@ void collectFiles(const QString& directory, const QString& prefix, const QString
     const auto entries = dir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden);
     for (const auto& entry : entries) {
         const auto relative = prefix.isEmpty() ? entry.fileName() : prefix + QLatin1Char('/') + entry.fileName();
-        if (entry.isDir()) {
+        // Never descend through a symlinked directory (the Linux portable
+        // build has lib -> shared/lib): the files under it are already
+        // collected by their real path, and treating the link's contents as
+        // stale would delete the real libraries.
+        if (entry.isDir() && !entry.isSymLink()) {
             if (prefix.isEmpty() && skippedTopLevels.contains(entry.fileName()))
                 continue;
             collectFiles(entry.absoluteFilePath(), relative, skippedTopLevels, out);
@@ -107,7 +115,8 @@ bool isPortableInstall(const QString& targetDir)
  * scanners flag. A target without portable.txt is a plain installed
  * application folder, so every file missing from the release is removable. In
  * a portable install the folder also holds user data underneath
- * kPortableUserDataDirs, so only launcher binaries (.exe/.dll/.pdb) outside
+ * kPortableUserDataDirs, so only launcher binaries (.exe/.dll/.pdb on
+ * Windows, .so/.dylib and extensionless executables on Linux/macOS) outside
  * those subtrees are considered, and files like accounts.json, settings or
  * portable.txt itself are always kept. Removal is best effort: a locked file
  * is logged and left for the next update.
@@ -117,7 +126,20 @@ void removeStaleFiles(const QString& targetDir, const QStringList& shipped)
     const auto shippedSet = QSet<QString>(shipped.cbegin(), shipped.cend());
     const bool portable = isPortableInstall(targetDir);
     const QStringList skippedTopLevels = portable ? kPortableUserDataDirs : QStringList{};
-    const QStringList appSuffixes = { QStringLiteral("exe"), QStringLiteral("dll"), QStringLiteral("pdb") };
+    const QStringList appSuffixes = { QStringLiteral("exe"), QStringLiteral("dll"), QStringLiteral("pdb"),
+                                      QStringLiteral("so"), QStringLiteral("dylib") };
+
+    // Versioned shared libraries look like libfoo.so.6, whose suffix is "6",
+    // and the Linux launcher binary itself has no suffix at all, so suffixes
+    // alone are not enough outside Windows.
+    const auto isAppBinary = [&targetDir, &appSuffixes](const QString& relative) {
+        const auto name = QFileInfo(relative).fileName().toLower();
+        if (appSuffixes.contains(QFileInfo(relative).suffix().toLower(), Qt::CaseInsensitive) ||
+            name.contains(QStringLiteral(".so.")))
+            return true;
+        const QFileInfo info(QDir(targetDir).absoluteFilePath(relative));
+        return info.suffix().isEmpty() && info.isExecutable();
+    };
 
     QStringList present;
     collectFiles(targetDir, QString(), skippedTopLevels, present);
@@ -127,7 +149,7 @@ void removeStaleFiles(const QString& targetDir, const QStringList& shipped)
     for (const auto& relative : present) {
         if (shippedSet.contains(relative))
             continue;
-        if (portable && !appSuffixes.contains(QFileInfo(relative).suffix().toLower(), Qt::CaseInsensitive))
+        if (portable && !isAppBinary(relative))
             continue;
         if (QFile::remove(QDir(targetDir).absoluteFilePath(relative)))
             ++removed;

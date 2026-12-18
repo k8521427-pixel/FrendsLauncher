@@ -389,8 +389,19 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Root path is used for updates and portable data
 #if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
-        QDir foo(FS::PathCombine(binPath, ".."));  // typically portable-root or /usr
-        m_rootPath = foo.absolutePath();
+        // Typically portable-root or /usr: the binary sits in bin/ under the
+        // root. The sharun-packaged portable build keeps the real binary one
+        // level deeper (shared/bin/), and a plain build tree has it in the
+        // root itself, so walk up until portable.txt (or UserData) shows
+        // where the install root actually is.
+        m_rootPath = QDir(FS::PathCombine(binPath, "..")).absolutePath();
+        for (const QString& candidate : { binPath, FS::PathCombine(binPath, ".."), FS::PathCombine(binPath, "..", "..") }) {
+            const QString root = QDir(candidate).absolutePath();
+            if (QFile::exists(FS::PathCombine(root, "portable.txt")) || QDir(FS::PathCombine(root, "UserData")).exists()) {
+                m_rootPath = root;
+                break;
+            }
+        }
 #elif defined(Q_OS_WIN32)
         m_rootPath = binPath;
 #elif defined(Q_OS_MAC)
