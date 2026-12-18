@@ -80,6 +80,9 @@ flatbuild
 *.a
 *.lib
 *.zip
+# ...but the parse tests need their zip fixtures tracked, or ctest fails on a
+# clean checkout (the archives were lost exactly this way once).
+!tests/testdata/**/*.zip
 
 # Local scratch produced while testing the UI: screenshots, probe scripts,
 # captured logs. Scoped to the repository root so real assets such as
