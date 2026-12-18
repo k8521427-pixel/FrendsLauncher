@@ -160,8 +160,12 @@ jobs:
           # archives whose name matches the build it runs on.
           & $sevenZip a -tzip -mcu=off -mx=9 FrendsLauncher-Windows-portable.zip install-portable\*
           if ($LASTEXITCODE -ne 0) { echo "::error::7-Zip failed"; exit 1 }
+          # upload-artifact keeps the folder structure relative to the
+          # common ancestor, so an installer left in dist/ would land in
+          # dist/dist/ in the publish job. Move it next to the zip first.
           Get-ChildItem dist -Filter "FrendsLauncher-*-setup.exe" | ForEach-Object {
-            "INSTALLER=$($_.FullName)" | Out-File -Append $env:GITHUB_ENV
+            Move-Item $_.FullName $_.Name -Force
+            "INSTALLER=$($_.Name)" | Out-File -Append $env:GITHUB_ENV
             "installer=$($_.Name)" | Out-File -Append $env:GITHUB_OUTPUT
           }
 
@@ -335,6 +339,8 @@ jobs:
       # the release notes so a manual download can be checked too.
       - name: Compute hashes
         run: |
+          # Flatten anything an artifact nested in a subfolder.
+          find dist -mindepth 2 -type f -exec mv -f {} dist/ \;
           ls -la dist
           for f in FrendsLauncher-Windows-portable.zip "$INSTALLER" FrendsLauncher-Linux-portable.tar.gz; do
             if [ ! -f "dist/$f" ]; then
