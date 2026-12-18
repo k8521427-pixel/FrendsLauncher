@@ -1235,21 +1235,41 @@ void MainWindow::frendsUpdateLauncher()
         // can say whether the file that arrives is the one that was published.
         QString downloadDigest;
         // Only accept archives whose name carries this build's platform
-        // ("FrendsLauncher-Windows-..." on a Windows build), so a foreign zip
-        // attached to the same release can never be installed. Builds without
-        // a platform token keep the old behaviour of taking any archive.
-        const auto platformToken = QString(BuildConfig.BUILD_ARTIFACT).toLower().section(QStringLiteral("-qt"), 0, 0);
+        // ("FrendsLauncher-Windows-..." on a Windows build,
+        // "FrendsLauncher-Linux-..." on a Linux one), so a foreign archive
+        // attached to the same release can never be installed. When the
+        // build artifact is not configured, fall back to the platform this
+        // binary was compiled for instead of accepting any archive.
+        auto platformToken = QString(BuildConfig.BUILD_ARTIFACT).toLower().section(QStringLiteral("-qt"), 0, 0);
+        if (platformToken.isEmpty()) {
+#if defined(Q_OS_WIN)
+            platformToken = QStringLiteral("windows");
+#elif defined(Q_OS_MACOS)
+            platformToken = QStringLiteral("macos");
+#elif defined(Q_OS_LINUX)
+            platformToken = QStringLiteral("linux");
+#endif
+        }
+        QString downloadName;
         for (const auto& value : release.value("assets").toArray()) {
             const auto asset = value.toObject();
             const auto name = asset.value("name").toString();
-            if (!name.endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive))
+            const auto lowerName = name.toLower();
+            // Windows builds ship as .zip; Linux ones may also be .tar.gz,
+            // which keeps the executable bit of the launcher binary. The
+            // unpacker (libarchive) reads both.
+            if (!lowerName.endsWith(QStringLiteral(".zip")) && !lowerName.endsWith(QStringLiteral(".tar.gz")) &&
+                !lowerName.endsWith(QStringLiteral(".tgz")))
                 continue;
-            if (!platformToken.isEmpty() && !name.toLower().contains(platformToken))
+            if (!platformToken.isEmpty() && !lowerName.contains(platformToken))
                 continue;
             // Prefer the portable build when a release has several archives.
-            if (downloadUrl.isEmpty() || name.contains(QStringLiteral("portable"), Qt::CaseInsensitive)) {
+            const bool portable = lowerName.contains(QStringLiteral("portable"));
+            const bool currentPortable = downloadName.contains(QStringLiteral("portable"), Qt::CaseInsensitive);
+            if (downloadUrl.isEmpty() || (portable && !currentPortable)) {
                 downloadUrl = asset.value("browser_download_url").toString();
                 downloadDigest = asset.value("digest").toString();
+                downloadName = name;
             }
         }
 
@@ -1279,7 +1299,13 @@ void MainWindow::frendsDownloadLauncherUpdate(const QString& url, const QString&
 {
     const auto tempRoot = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
     const auto updateDir = QDir(tempRoot).absoluteFilePath(QStringLiteral("frends-update-%1").arg(version));
-    const auto archivePath = updateDir + QStringLiteral(".zip");
+    // Keep the archive's real suffix (.zip on Windows, possibly .tar.gz on
+    // Linux) so the unpacker and the digest check see the published file.
+    const auto archiveSuffix = url.endsWith(QStringLiteral(".tar.gz"), Qt::CaseInsensitive)
+                                   ? QStringLiteral(".tar.gz")
+                                   : url.endsWith(QStringLiteral(".tgz"), Qt::CaseInsensitive) ? QStringLiteral(".tgz")
+                                                                                               : QStringLiteral(".zip");
+    const auto archivePath = updateDir + archiveSuffix;
 
     qWarning() << "[frends-update] downloading" << url << "into" << updateDir;
     m_frendsBottomBar->showDownloadProgress(tr("Скачивание лаунчера…"));
@@ -1347,13 +1373,24 @@ void MainWindow::frendsDownloadLauncherUpdate(const QString& url, const QString&
         }
         QFile::remove(archivePath);
 
-        const auto newExe = QDir(updateDir).absoluteFilePath(QStringLiteral("frendslauncher.exe"));
+#if defined(Q_OS_WIN)
+        const auto exeName = QStringLiteral("frendslauncher.exe");
+#else
+        const auto exeName = QStringLiteral("frendslauncher");
+#endif
+        const auto newExe = QDir(updateDir).absoluteFilePath(exeName);
         if (!QFileInfo::exists(newExe)) {
             CustomMessageBox::selectable(this, tr("Обновление лаунчера"),
-                                         tr("В скачанном архиве нет frendslauncher.exe."), QMessageBox::Critical)
+                                         tr("В скачанном архиве нет %1.").arg(exeName), QMessageBox::Critical)
                 ->exec();
             return;
         }
+#if !defined(Q_OS_WIN)
+        // A .zip may not carry Unix permissions, so make sure the unpacked
+        // binary can actually be started as the update helper.
+        QFile::setPermissions(newExe, QFileInfo(newExe).permissions() | QFileDevice::ExeOwner | QFileDevice::ExeGroup |
+                                          QFileDevice::ExeOther);
+#endif
 
         auto* box = CustomMessageBox::selectable(this, tr("Обновление лаунчера"),
                                                  tr("Лаунчер %1 скачан.\n\nУстановить и перезапустить сейчас?")
@@ -1363,9 +1400,10 @@ void MainWindow::frendsDownloadLauncherUpdate(const QString& url, const QString&
             if (result != QMessageBox::Yes)
                 return;
 
-            // Windows refuses to replace a running executable and its libraries,
-            // so the unpacked copy is started and it does the replacing once
-            // this process is gone.
+            // The running executable and its libraries cannot reliably be
+            // replaced in place (Windows refuses outright), so the unpacked
+            // copy is started and it does the replacing once this process
+            // is gone.
             QStringList forwarded = QCoreApplication::arguments();
             if (!forwarded.isEmpty())
                 forwarded.removeFirst();

@@ -23,8 +23,9 @@
 /**
  * Updating the launcher from GitHub, without a separate updater binary.
  *
- * Windows will not let a running executable (or its Qt DLLs) be overwritten, so
- * the new build cannot simply unpack itself over the old one. Instead the new
+ * A running executable (and its Qt libraries) cannot reliably be overwritten
+ * in place - Windows refuses outright - so the new build cannot simply unpack
+ * itself over the old one. Instead the new
  * build is started from the temporary folder it was unpacked into, and it is
  * that copy which overwrites the installed files and restarts the launcher.
  */
